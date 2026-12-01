@@ -3161,3 +3161,33 @@ No topo, logo depois do título, um aviso de duas linhas com os links publicados
 </pasted_content id="cfca">
 
 ```
+
+## 2026-12-01 09:43:59 -03:00
+
+- Sessao: `f20c8568-741a-44a5-9051-b15bd136b0e6`
+
+```text
+
+
+<pasted_content id="cfca">
+Feedback da Outsera sobre o teste: "o sistema realiza 6+ loops em código para chegar ao resultado". Procede: o ProducerIntervalService agrupa, ordena, forma os pares, acha o mínimo, acha o máximo e filtra cada um, em passadas separadas.
+Num branch fix/intervalos-sql a partir da main, reescreva o cálculo com uma única consulta no ProducerRepository: função de janela LAG(year) OVER (PARTITION BY produtor ORDER BY year) para os pares de vitórias vizinhas, e o próprio banco filtrando os intervalos iguais ao mínimo e ao máximo. Em Java, só a montagem da resposta e a ordem final dos empatados (FR-015, ordem Unicode), sobre a lista pequena devolvida, porque a ordenação de texto do PostgreSQL depende do idioma. O cache continua como está.
+Atualize a spec 001 (research e plano) com a decisão antes do código. Nenhum IT existente pode mudar: o check-unchanged-tests.sh tem que passar contra a v0.2.0 e a v0.3.0. Rode o ./mvnw verify, o -Pextras e o postgres-it. Registre no decisoes.md o feedback e a correção. Commit, push e me avise.
+</pasted_content id="cfca">
+
+```
+
+## 2026-12-01 09:44:11 -03:00
+
+- Sessao: `54f845f7-de8a-47e6-a9ca-8a42c83e2299`
+
+```text
+
+
+<pasted_content id="9def">
+Feedback da Outsera sobre o teste: "o sistema realiza 6+ loops em código para chegar ao resultado". Procede: o ProducerIntervalService agrupa, ordena, forma os pares, acha o mínimo, acha o máximo e filtra cada um, em passadas separadas.
+Num branch fix/intervalos-sql a partir da main, reescreva o cálculo com uma única consulta no ProducerRepository: função de janela LAG(year) OVER (PARTITION BY produtor ORDER BY year) para os pares de vitórias vizinhas, e o próprio banco filtrando os intervalos iguais ao mínimo e ao máximo. Em Java, só a montagem da resposta e a ordem final dos empatados (FR-015, ordem Unicode), sobre a lista pequena devolvida, porque a ordenação de texto do PostgreSQL depende do idioma. O cache continua como está.
+Atualize a spec 001 (research e plano) com a decisão antes do código. Nenhum IT existente pode mudar: o check-unchanged-tests.sh tem que passar contra a v0.2.0 e a v0.3.0. Rode o ./mvnw verify, o -Pextras e o postgres-it. Registre no decisoes.md o feedback e a correção. Commit, push e me avise.
+</pasted_content id="9def">
+
+```
