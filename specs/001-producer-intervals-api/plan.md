@@ -14,7 +14,8 @@ H2 durante a inicialização, antes de o servidor aceitar conexões.
   resumo, e os erros estruturais interrompem a inicialização com uma mensagem clara.
 - **Endpoints:**
   - `GET /api/producers/intervals`, no formato exato do enunciado, com o cálculo por pares de vitórias
-    vizinhas feito em um serviço;
+    vizinhas feito numa única consulta SQL com `LAG` (R6, revista em 2026-12-01), e só a ordem final
+    dos empatados em Java;
   - `GET /api/movies`, com paginação e filtros validados à mão.
 - **Contrato:** o `openapi.yaml` é escrito antes do código e é a fonte única do Swagger UI (webjar, R8) e
   da validação das respostas nos testes.
@@ -101,10 +102,10 @@ src/main/java/com/outsera/awards/
 │   └── MoviePage.java, MovieItem.java
 ├── producer/
 │   ├── Producer.java                 # entidade JPA
-│   ├── ProducerRepository.java       # JPQL: pares (nome, ano) dos vencedores (ProducerWin)
-│   ├── ProducerIntervalService.java  # cálculo FR-011..FR-016
+│   ├── ProducerRepository.java       # SQL nativo: LAG + MIN/MAX OVER, só os pares de min e max (R6)
+│   ├── ProducerIntervalService.java  # monta a resposta e ordena os empatados (FR-015)
 │   ├── ProducerIntervalController.java  # GET /api/producers/intervals
-│   └── ProducerInterval.java, ProducerIntervalsResponse.java, ProducerWin.java
+│   └── ProducerInterval.java, ProducerIntervalsResponse.java, ProducerIntervalRow.java
 ├── ingestion/
 │   ├── MovieFileProperties.java      # movies.csv.path (MOVIES_CSV_PATH)
 │   ├── MovieCsvReader.java           # cabeçalho, BOM, validação de linha, LoadReport
