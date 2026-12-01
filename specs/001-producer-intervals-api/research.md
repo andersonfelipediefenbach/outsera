@@ -144,17 +144,33 @@ Decisões técnicas da fase 0. As versões foram conferidas no Maven Central em 
 
 ## R6. Cálculo dos intervalos (FR-011 a FR-018)
 
-- **Decision**: uma consulta JPQL busca os pares (nome do produtor, ano) dos filmes vencedores. O
-  serviço agrupa por produtor, ordena os anos, gera os pares vizinhos, calcula o mínimo e o máximo e
-  ordena os empatados por `previousWin` e depois por nome, com `String.compareTo` (por code point, que
-  diferencia maiúsculas). O cálculo roda a cada requisição.
-- **Rationale**: O(n log n) sobre cerca de 200 linhas leva milissegundos. Sem cache, não há estado a
-  invalidar no Marco 3, quando novos vencedores chegarem pelo Kafka. A ordenação por code point é
-  determinística e independente de locale, o que resolve o ponto "ordem com maiúsculas e acentos".
+- **Decision** (revista em 2026-12-01, depois do feedback da Outsera; ver `docs/ai/decisoes.md`): uma
+  única consulta SQL nativa no `ProducerRepository` faz o cálculo no banco.
+  - A função de janela `LAG(release_year) OVER (PARTITION BY produtor ORDER BY release_year)` forma os
+    pares de vitórias vizinhas de cada produtor (FR-012). Duas vitórias no mesmo ano dão intervalo 0
+    (FR-013).
+  - `MIN(...) OVER ()` e `MAX(...) OVER ()` acham o menor e o maior intervalo, e o próprio banco devolve
+    só os pares iguais a um deles, com todos os empatados (FR-014) e a marcação da lista a que cada par
+    pertence.
+  - Em Java ficam só a montagem da resposta e a ordem final dos empatados por `previousWin` e depois por
+    nome, com `String.compareTo` (por code point, que diferencia maiúsculas; FR-015), sobre a lista
+    pequena que a consulta devolve.
+  - O SQL usa só recursos do padrão (CTE, funções de janela, `CASE`), e o mesmo texto roda no H2 e no
+    PostgreSQL.
+  - O resultado continua guardado entre as leituras pelo `ProducerIntervalsCache` (spec 004), sem
+    mudança.
+- **Rationale**: a decisão original trazia todas as vitórias para a memória e fazia seis passadas em
+  Java (agrupar, ordenar, formar os pares, achar o mínimo, achar o máximo e filtrar cada lista). A
+  Outsera apontou isso no feedback do teste. Com a consulta única, o banco percorre os dados ordenados
+  para a janela, e só os pares de `min` e `max` atravessam a conexão. A ordem final dos empatados fica em
+  Java porque a ordenação de texto do PostgreSQL depende da *collation* do banco (idioma), e a FR-015 pede
+  uma ordem por code point, igual em qualquer máquina.
 - **Alternatives considered**:
+  - Cálculo em Java sobre todas as vitórias (decisão original, até 2026-12-01): várias passadas sobre os
+    dados, o ponto criticado no feedback.
   - Calcular uma vez na carga: obriga a invalidar o resultado no Marco 3.
-  - Cálculo em SQL com funções de janela (`LAG`): é portável entre H2 e PostgreSQL, mas é mais difícil
-    de ler e de manter.
+  - Ordenar os empatados no banco com `COLLATE "C"`: a sintaxe e os nomes de collation diferem entre H2 e
+    PostgreSQL, o que quebraria o SQL portável.
   - `Collator` por locale: o resultado mudaria conforme a máquina.
 
 ## R7. Parâmetros da listagem e erros (FR-019 a FR-023)

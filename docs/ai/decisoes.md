@@ -3,6 +3,25 @@
 Sugestões e decisões relevantes, aceitas ou rejeitadas, com o motivo (item 5.2 do enunciado). As
 decisões de arquitetura ficam em ADRs, em `docs/adr/`.
 
+## 2026-12-01 — Intervalos calculados numa única consulta SQL (feedback da Outsera)
+
+- **Origem:** feedback da Outsera sobre o teste: "o sistema realiza 6+ loops em código para chegar ao resultado".
+- **Diagnóstico:** procede. O `ProducerIntervalService` buscava todas as vitórias e, em Java, fazia uma passada para
+  cada etapa: agrupar por produtor, ordenar os anos, formar os pares vizinhos, achar o mínimo, achar o máximo e
+  filtrar cada lista. A research R6 da spec 001 já citava o `LAG` como alternativa e o tinha descartado só por
+  legibilidade.
+- **Decisão (responsável):** o cálculo passa para uma única consulta nativa no `ProducerRepository`
+  (`findMinAndMaxIntervals`). `LAG(release_year) OVER (PARTITION BY produtor ORDER BY release_year)` forma os pares
+  de vitórias vizinhas, `MIN` e `MAX` sobre a janela inteira acham os extremos, e o banco devolve só os pares iguais
+  ao mínimo ou ao máximo, marcados com a lista de cada um. Em Java ficam só a montagem da resposta e a ordem final
+  dos empatados (FR-015), sobre essa lista pequena. Essa ordem não foi para o banco porque a ordenação de texto do
+  PostgreSQL depende da collation (idioma), e `COLLATE "C"` não tem a mesma sintaxe no H2. O SQL usa só recursos do
+  padrão e roda igual nos dois bancos. O `ProducerIntervalsCache` continua como estava, e a projeção `ProducerWin`
+  saiu. A research R6 e o plano 001 foram atualizados antes do código.
+- **Comprovação:** nenhum IT mudou (`check-unchanged-tests.sh` passa contra a v0.2.0 e a v0.3.0). Passaram o
+  `./mvnw verify`, o `./mvnw -Pextras verify` (com a cobertura) e o `./mvnw -Ppostgres-it verify` contra o
+  PostgreSQL 18 com `--locale=C`, como no pipeline, e também com a collation ICU `pt-BR`.
+
 ## 2026-11-27 — Endpoint de saúde do front: `/health`, e não `/healthz`
 
 - **Origem:** primeira execução do job `deploy-web` na `main`, run 45917723129, depois do merge do PR #16. O
