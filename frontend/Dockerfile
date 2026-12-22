@@ -13,7 +13,7 @@ RUN npm run build
 
 # Execução: a imagem oficial nginx:1.31-alpine-slim, fixada por digest. A nginxinc/nginx-unprivileged não é
 # reconstruída desde 19/10/2026, e todas as variantes dela reprovavam a porta do Trivy (PR #16).
-FROM nginx:1.31-alpine-slim@sha256:c293b28729906d97fa5302fce3bd79bd27a3ea9a5d9604e21c6ff0ebf14549fc
+FROM nginx:1.31-alpine-slim@sha256:16e1ee2677b0d3bd86f318c5d92e53e77fd84ee60a51313f712b805367059865
 # Sem root, como a unprivileged faz por dentro: sem a diretiva user, o pid e os temporários em /tmp, e as pastas
 # que o entrypoint e o nginx escrevem (conf.d, gerada pelo envsubst, e o cache) com dono nginx. Só esta camada roda
 # como root, sem instalar nem atualizar pacotes.
